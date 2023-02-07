@@ -7,7 +7,11 @@ import { Disposable } from "./disposable";
 
 import { transformGetBranchesOutput } from "./utils";
 
-import { WebviewCommandMessage, WebviewCommandDeleteBranch } from "./types";
+import {
+	WebviewCommandMessage,
+	WebviewCommandDeleteBranch,
+	WebviewCommandRefreshBranches,
+} from "./types";
 
 export class GitBranchManagerView extends Disposable {
 	public static currentView: GitBranchManagerView | undefined;
@@ -110,8 +114,9 @@ export class GitBranchManagerView extends Disposable {
 				<div id="view">
 					<form id="git-branch-manager-form" action="">
 						<div id="header">
-							<button type="submit">Delete</button>
-							<button type="reset">Clear</button>
+							<button id="refresh" type="button">Refresh</button>
+							<button id="delete" type="submit">Delete</button>
+							<button id="reset" type="reset">Clear</button>
 						</div>
 						<table id="branch-table">
 							<thead>
@@ -148,6 +153,16 @@ export class GitBranchManagerView extends Disposable {
 						}
 					})
 				});
+
+				const refresh = document.getElementById("refresh");
+				if(refresh) {
+					refresh.addEventListener("click", function (event) {
+						vscodeAPI.postMessage({
+							command: 'refresh-branches',
+						})
+					});
+				}
+
 			</script>
 		</html>`;
 	}
@@ -180,6 +195,9 @@ export class GitBranchManagerView extends Disposable {
 		switch (message.command) {
 			case "delete-branch":
 				this.deleteBranchCommand(message);
+				break;
+			case "refresh-branches":
+				this.refreshBranchesCommand(message);
 				break;
 			default:
 				vscode.window.showErrorMessage("Could not find command.");
@@ -230,6 +248,10 @@ export class GitBranchManagerView extends Disposable {
 
 			this.update();
 		}
+	}
+
+	private async refreshBranchesCommand(_: WebviewCommandRefreshBranches) {
+		this.update();
 	}
 
 	private getRejectedErrorMessage(message: string) {

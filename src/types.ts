@@ -7,6 +7,7 @@ export const enum DeleteStrategy {
 
 export const enum WebviewCommand {
 	deleteBranch = "delete-branch",
+	refreshBranches = "refresh-branches",
 }
 
 export type WebviewCommandDeleteBranch = {
@@ -16,4 +17,8 @@ export type WebviewCommandDeleteBranch = {
 	};
 };
 
-export type WebviewCommandMessage = WebviewCommandDeleteBranch;
+export type WebviewCommandRefreshBranches = {
+	command: WebviewCommand.refreshBranches;
+};
+
+export type WebviewCommandMessage = WebviewCommandDeleteBranch | WebviewCommandRefreshBranches;
