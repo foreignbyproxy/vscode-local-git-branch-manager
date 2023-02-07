@@ -7,6 +7,8 @@ import { Disposable } from "./disposable";
 
 import { transformGetBranchesOutput } from "./utils";
 
+import { WebviewCommandMessage, WebviewCommandDeleteBranch } from "./types";
+
 export class GitBranchManagerView extends Disposable {
 	public static currentView: GitBranchManagerView | undefined;
 
@@ -49,6 +51,13 @@ export class GitBranchManagerView extends Disposable {
 				enableScripts: true,
 				localResourceRoots: [vscode.Uri.file(path.join(context.extensionPath, "media"))],
 			}
+		);
+
+		// Handle messages from the webview
+		this.panel.webview.onDidReceiveMessage(
+			this.handleOnDidReceiveMessage,
+			this,
+			context.subscriptions
 		);
 
 		this.update();
@@ -122,6 +131,8 @@ export class GitBranchManagerView extends Disposable {
 				</div>
 			</body>
 			<script>
+				const vscodeAPI = acquireVsCodeApi();
+
 				const form = document.getElementById("git-branch-manager-form");
 				form.addEventListener("submit", function (event) {
 					event.preventDefault();
@@ -129,6 +140,13 @@ export class GitBranchManagerView extends Disposable {
 					const formData = new FormData(form);
 					const selectedBranches = formData.getAll('branch');
 					console.log(selectedBranches);
+
+					vscodeAPI.postMessage({
+						command: 'delete-branch',
+						data: {
+							branches: selectedBranches
+						}
+					})
 				});
 			</script>
 		</html>`;
@@ -156,5 +174,67 @@ export class GitBranchManagerView extends Disposable {
 		});
 
 		return output;
+	}
+
+	private handleOnDidReceiveMessage(message: WebviewCommandMessage) {
+		switch (message.command) {
+			case "delete-branch":
+				this.deleteBranchCommand(message);
+				break;
+			default:
+				vscode.window.showErrorMessage("Could not find command.");
+				break;
+		}
+	}
+
+	private async deleteBranchCommand({ data }: WebviewCommandDeleteBranch) {
+		const promises = data.branches.map((branch) => {
+			return this.gitManager.deleteBranch(branch);
+		});
+
+		const results = await Promise.allSettled(promises).catch((err: Error) => {
+			vscode.window.showErrorMessage(`Failed to delete branches. ${err.message}`);
+		});
+
+		if (results) {
+			let success = 0;
+			let failed = 0;
+
+			results.forEach((result, index) => {
+				if (result.status === "fulfilled") {
+					success++;
+				}
+
+				if (result.status === "rejected") {
+					failed++;
+
+					const errorMessage = this.getRejectedErrorMessage(result.reason.message);
+
+					vscode.window.showErrorMessage(
+						`Failed to deleted "${data.branches[index]}" branch. ${errorMessage}`
+					);
+				}
+			});
+
+			if (success === data.branches.length) {
+				vscode.window.showInformationMessage(`Deleted (${data.branches.length}) branches.`);
+			} else if (failed === data.branches.length) {
+				vscode.window.showErrorMessage(
+					`Failed to deleted (${data.branches.length}) branches. Check error messages for more details.`
+				);
+			} else {
+				vscode.window.showErrorMessage(
+					`Deleted (${success}) branches but failed to delete (${failed}) branches. Check error messages for more details.`
+				);
+			}
+
+			this.update();
+		}
+	}
+
+	private getRejectedErrorMessage(message: string) {
+		const regex = new RegExp(/(?<=error:)(.*?)(?=\n)/, "g");
+		const results = message.match(regex);
+		return results?.pop()?.trim() || "";
 	}
 }

@@ -26,9 +26,7 @@ export class GitManager extends Disposable {
 
 	public getBranches() {
 		this.logger.log("Getting branches");
-		return this.runGitCommand(`git branch`).then((results) => {
-			return results;
-		});
+		return this.runGitCommand(`git branch`);
 	}
 
 	public setWorkspace(workspaceFolder: vscode.WorkspaceFolder) {
@@ -56,5 +54,15 @@ export class GitManager extends Disposable {
 				}
 			);
 		});
+	}
+
+	public deleteBranch(branch: string) {
+		const workbenchConfig = vscode.workspace.getConfiguration("git-branch-manager");
+		const forceDelete = workbenchConfig.get("force-delete");
+
+		const deleteOption = forceDelete ? '-D' : '-d';
+
+		this.logger.log(`Deleting branch: ${branch}`);
+		return this.runGitCommand(`git branch ${deleteOption} ${branch}`);
 	}
 }

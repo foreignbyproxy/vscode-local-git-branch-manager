@@ -9,9 +9,6 @@
 	"categories": [
 		"Other"
 	],
-	"activationEvents": [
-		"onCommand:git-branch-manager.helloWorld"
-	],
 	"main": "./dist/extension.js",
 	"contributes": {
 		"commands": [
@@ -20,31 +17,38 @@
 				"command": "git-branch-manager.view",
 				"title": "View Git Branch Manager"
 			}
-		]
-	},
-	"configuration": {
-		"type": "object",
-		"title": "Git Branch Manager",
-		"properties": {
-			"git-branch-manager.delete-strategy": {
-				"type": "string",
-				"enum": [
-					"just-do-it",
-					"double-check-each",
-					"double-check-once",
-					"delete-if-has-remote"
-				],
-				"enumDescriptions": [
-					"Deletes all selected branches without a prompt",
-					"Prompt me to confirm deletion for each branch",
-					"Prompt me once to confirm deletion of all branches",
-					"Deletes the branch if it has an up-to-date upstream branch. Double checks if not."
-				],
-				"default": "double-check-each",
-				"description": "Determines the prompt strategy after initiating branch deletion."
+		],
+		"configuration": {
+			"title": "Git Branch Manager",
+			"properties": {
+				"git-branch-manager.delete-strategy": {
+					"type": "string",
+					"enum": [
+						"just-do-it",
+						"double-check-each",
+						"double-check-once",
+						"delete-if-has-remote"
+					],
+					"enumDescriptions": [
+						"Deletes all selected branches without a prompt",
+						"Prompt me to confirm deletion for each branch",
+						"Prompt me once to confirm deletion of all branches",
+						"Deletes the branch if it has an up-to-date upstream branch. Double checks if not."
+					],
+					"default": "double-check-each",
+					"description": "Determines the prompt strategy after initiating branch deletion."
+				},
+				"git-branch-manager.force-delete": {
+					"type": "boolean",
+					"default": false,
+					"description": "Force delete will delete branches that haven't been merged. (Uses `git branch -D ...`)"
+				}
 			}
 		}
 	},
+	"activationEvents": [
+		"onStartupFinished"
+	],
 	"scripts": {
 		"vscode:prepublish": "npm run package",
 		"compile": "webpack",

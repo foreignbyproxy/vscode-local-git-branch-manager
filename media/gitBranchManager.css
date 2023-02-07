@@ -41,6 +41,11 @@
 	border-bottom: 1px solid var(--table-border-color);
 }
 
+
+#branch-table tbody tr:nth-child(odd) {
+	background-color: var(--gray-9, #1e1f1c);
+}
+
 #branch-table tbody tr td:first-of-type {
 	width: 0px;
 }
