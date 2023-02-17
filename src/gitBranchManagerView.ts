@@ -102,9 +102,16 @@ export class GitBranchManagerView extends Disposable {
 	 * @returns The HTML.
 	 */
 	private getHtmlForWebview(branches: string[]) {
-		const myStyle = this.panel.webview.asWebviewUri(
+		const styles = this.panel.webview.asWebviewUri(
 			vscode.Uri.joinPath(this.context.extensionUri, "media", "gitBranchManager.css")
 		);
+
+		const js = this.panel.webview.asWebviewUri(
+			vscode.Uri.joinPath(this.context.extensionUri, "media", "gitBranchManager.js")
+		);
+
+		const workbenchConfig = vscode.workspace.getConfiguration("git-branch-manager");
+		const deleteStrategy = workbenchConfig.get("delete-strategy");
 
 		return /*html*/ `<!DOCTYPE html>
 		<html lang="en">
@@ -112,7 +119,7 @@ export class GitBranchManagerView extends Disposable {
 				<meta charset="UTF-8">
 				<meta name="viewport" content="width=device-width, initial-scale=1.0">
 				<title>Git Branch Manager</title>
-				<link href="${myStyle}" rel="stylesheet" />
+				<link href="${styles}" rel="stylesheet" />
 			</head>
 			<body>
 				<div id="view">
@@ -139,35 +146,7 @@ export class GitBranchManagerView extends Disposable {
 					</form>
 				</div>
 			</body>
-			<script>
-				const vscodeAPI = acquireVsCodeApi();
-
-				const form = document.getElementById("git-branch-manager-form");
-				form.addEventListener("submit", function (event) {
-					event.preventDefault();
-					const form = event.currentTarget;
-					const formData = new FormData(form);
-					const selectedBranches = formData.getAll('branch');
-					console.log(selectedBranches);
-
-					vscodeAPI.postMessage({
-						command: 'delete-branch',
-						data: {
-							branches: selectedBranches
-						}
-					})
-				});
-
-				const refresh = document.getElementById("refresh");
-				if(refresh) {
-					refresh.addEventListener("click", function (event) {
-						vscodeAPI.postMessage({
-							command: 'refresh-branches',
-						})
-					});
-				}
-
-			</script>
+			<script type="text/javascript" src="${js}"></script>
 		</html>`;
 	}
 
