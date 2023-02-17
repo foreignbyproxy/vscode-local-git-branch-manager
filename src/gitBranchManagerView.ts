@@ -64,6 +64,10 @@ export class GitBranchManagerView extends Disposable {
 			context.subscriptions
 		);
 
+		this.panel.onDidDispose(() => {
+			GitBranchManagerView.currentView = undefined;
+		});
+
 		this.update();
 	}
 
