@@ -11,6 +11,7 @@ import {
 	WebviewCommandMessage,
 	WebviewCommandDeleteBranch,
 	WebviewCommandRefreshBranches,
+	DeleteStrategy,
 } from "./types";
 
 export class GitBranchManagerView extends Disposable {
@@ -110,9 +111,6 @@ export class GitBranchManagerView extends Disposable {
 			vscode.Uri.joinPath(this.context.extensionUri, "media", "gitBranchManager.js")
 		);
 
-		const workbenchConfig = vscode.workspace.getConfiguration("git-branch-manager");
-		const deleteStrategy = workbenchConfig.get("delete-strategy");
-
 		return /*html*/ `<!DOCTYPE html>
 		<html lang="en">
 			<head>
@@ -188,7 +186,29 @@ export class GitBranchManagerView extends Disposable {
 		}
 	}
 
-	private async deleteBranchCommand({ data }: WebviewCommandDeleteBranch) {
+	private async deleteBranchCommand(message: WebviewCommandDeleteBranch) {
+		const workbenchConfig = vscode.workspace.getConfiguration("git-branch-manager");
+		const deleteStrategy = workbenchConfig.get<DeleteStrategy>("delete-strategy");
+
+		switch (deleteStrategy) {
+			case DeleteStrategy.justDoIt:
+				this.deleteStrategyJustDoIt(message);
+				break;
+			case DeleteStrategy.doubleCheckEach:
+				this.deleteStrategyDoubleCheckEach(message);
+				break;
+			case DeleteStrategy.doubleCheckOnce:
+				this.deleteStrategyDoubleCheckOnce(message);
+				break;
+			case DeleteStrategy.deleteIfHasRemote:
+				this.deleteStrategyDeleteIfHasRemote(message);
+				break;
+			default:
+				throw new Error("Failed to delete branches. Delete strategy not set.");
+		}
+	}
+
+	private async deleteStrategyJustDoIt({ data }: WebviewCommandDeleteBranch) {
 		const promises = data.branches.map((branch) => {
 			return this.gitManager.deleteBranch(branch);
 		});
@@ -232,6 +252,12 @@ export class GitBranchManagerView extends Disposable {
 			this.update();
 		}
 	}
+
+	private async deleteStrategyDoubleCheckEach(_: WebviewCommandDeleteBranch) {}
+
+	private async deleteStrategyDoubleCheckOnce(_: WebviewCommandDeleteBranch) {}
+
+	private async deleteStrategyDeleteIfHasRemote(_: WebviewCommandDeleteBranch) {}
 
 	private async refreshBranchesCommand(_: WebviewCommandRefreshBranches) {
 		this.update();
