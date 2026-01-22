@@ -253,7 +253,9 @@ export class GitBranchManagerView extends Disposable {
 		}
 	}
 
-	private async deleteStrategyDoubleCheckEach(_: WebviewCommandDeleteBranch) {}
+	private async deleteStrategyDoubleCheckEach(_: WebviewCommandDeleteBranch) {
+		/* Start Here */
+	}
 
 	private async deleteStrategyDoubleCheckOnce(_: WebviewCommandDeleteBranch) {}
 
